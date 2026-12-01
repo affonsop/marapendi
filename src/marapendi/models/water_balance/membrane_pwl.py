@@ -17,10 +17,10 @@ class MembraneWaterBalanceModelPiecewise(MembraneWaterBalanceModel):
     """
     Membrane water balance using a piecewise linear sorption isotherm.
 
-    The linear segment active at each operating point is found by iterating
-    downward from the highest segment until the resulting equilibrium water
-    content falls within the validity bounds of the chosen segment.
-    Convergence is guaranteed in at most ``n_segments`` iterations.
+    The linear segment active at each operating point is found by starting
+    from the highest segment and moving one segment at a time until the
+    resulting equilibrium water content falls within the validity bounds of
+    the chosen segment.
     """
 
     def estimate_equilibrium_water_contents(self, cell, state):
@@ -55,9 +55,8 @@ class MembraneWaterBalanceModelPiecewise(MembraneWaterBalanceModel):
         The linear segment is chosen self-consistently: after solving with a
         candidate segment the resulting ``eq_water_content`` is tested against
         the validity intervals (line intersections).  If it falls outside the
-        assumed segment the nearest correct segment is selected and the solve is
-        repeated.  Convergence is guaranteed for a monotone isotherm in at most
-        ``n_segments`` iterations.
+        assumed segment, the neighbouring segment in that direction is selected
+        and the solve is repeated.
 
         Parameters
         ----------
@@ -73,16 +72,18 @@ class MembraneWaterBalanceModelPiecewise(MembraneWaterBalanceModel):
 
         ionomer  = cell.membrane.ionomer
         n_seg    = len(ionomer.pwl_slopes)
-        # Interior validity breakpoints in λ space (exclude outer bounds)
-        lmbd_inner = ionomer.lmbd_pwl_breaks[2]  # shape (n_seg - 1,)
+        # Validity bounds in λ space; segment k is valid on [breaks[k], breaks[k+1]]
+        breaks = ionomer.lmbd_pwl_breaks  # shape (n_seg + 1,)
 
         # Start from the highest segment — most common at typical RH
         for side_state in state.sides:
             side_state.pwl_interval = n_seg - 1
 
-        # Iterate downward only: since we start at the highest segment, each
-        # element's interval is strictly non-increasing → guaranteed to converge
-        # in at most n_seg steps without oscillation.
+        # Each pass moves an element by one segment towards the segment that
+        # contains its equilibrium water content. Moves up are needed: in the
+        # steady-state solve the two sides are coupled through the profile, so
+        # a move of one side can lift the other side's content above its
+        # segment.
         converged = False
         while not converged:
             # Physics calls go here — once per iteration, not once per side
@@ -95,7 +96,10 @@ class MembraneWaterBalanceModelPiecewise(MembraneWaterBalanceModel):
 
             converged = True
             for side_state in state.sides:
-                new_k = np.where(lmbd_inner < side_state.eq_water_content, 2, 1)
+                k = side_state.pwl_interval
+                eq = side_state.eq_water_content
+                new_k = np.where((k > 0) & (eq <= breaks[k]), k - 1,
+                                 np.where((k < n_seg - 1) & (eq > breaks[k + 1]), k + 1, k))
                 if np.any(new_k != side_state.pwl_interval):
                     converged = False
                 # Always assign so pwl_interval is array-valued for vectorised inputs
