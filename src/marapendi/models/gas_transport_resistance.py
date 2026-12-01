@@ -58,8 +58,7 @@ class GasTransportModel:
             layer_state.gas_transport_resistance[species]
             for layer_state in side_state.layers
         )
-        if species == 'o2':
-            resistance += side_state.cl.local_o2_resistance
+
         side_state.gas_transport_resistance[species] = resistance
         return resistance
 
