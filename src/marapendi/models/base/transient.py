@@ -159,12 +159,13 @@ class TransientModel:
 
         T0 = float(np.atleast_1d(state.mea_temperature)[0])
 
-        # Interpolate the steady-state profile to n_memb_mesh nodes
+        # Interpolate the steady-state profile to the n_memb_mesh volume centres xi_k = (k - 1/2)/N.
         lmbd_ss = state.membrane.water_content_profile  # (n_ss, ...) or (n_ss,)
         n_ss = lmbd_ss.shape[0]
         lmbd_ss_1d = lmbd_ss[:, 0] if lmbd_ss.ndim > 1 else lmbd_ss
         xi_ss = np.linspace(0, 1, n_ss)
-        xi_tr = np.linspace(0, 1, self.n_memb_mesh)
+        dxi = 1 / self.n_memb_mesh
+        xi_tr = np.linspace(dxi / 2, 1 - dxi / 2, self.n_memb_mesh)
         lmbd0 = np.interp(xi_tr, xi_ss, lmbd_ss_1d)
 
         x0 = np.concatenate([[T0 / self.norm_factors[0]], lmbd0 / self.norm_factors[1]])
