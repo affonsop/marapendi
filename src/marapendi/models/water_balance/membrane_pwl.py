@@ -90,7 +90,7 @@ class MembraneWaterBalanceModelPiecewise(MembraneWaterBalanceModel):
             self.update_non_dimensional_parameters(cell, state)
             if not dynamic: 
                 self.update_water_profile(state)
-            self.update_water_contents(state)
+            self.update_water_contents(state, dynamic)
             self.equilibrium_water_content_from_estimated(state)
 
             converged = True
@@ -112,7 +112,7 @@ class MembraneWaterBalanceModelPiecewise(MembraneWaterBalanceModel):
                                                     0, side_state.non_dim_vapor_resistance)
             if not dynamic: 
                 self.update_water_profile(state)
-            self.update_water_contents(state)
+            self.update_water_contents(state, dynamic)
             self.equilibrium_water_content_from_estimated(state)
             self.equilibrium_water_content_from_estimated(state)
 
