@@ -67,4 +67,21 @@ class MembraneWaterBalanceTransientModel(MembraneWaterBalanceModelPiecewise):
         super().solve_membrane_water_balance(cell, state, dynamic=True)
         return self.water_content_profile
     
+    def update_water_contents(self, state, dynamic=False):
+        """Set membrane and CL water contents; reconstruct the surface contents from the outer nodes. """
+        super().update_water_contents(state)
+        if not dynamic:
+            return
+        n = self.water_content_profile.shape[0]
+        Pe = state.membrane.peclet_number
+        for side_state, node, sign in [
+            (state.an, self.water_content_profile[0, ...], 1.0),
+            (state.ca, self.water_content_profile[-1, ...], -1.0),
+        ]:
+            Bi = side_state.biot_number
+            g = Bi / (1.0 + Bi * side_state.non_dim_vapor_resistance)
+            side_state.membrane_interface_water_content = (
+                g * side_state.estimated_water_content + (2 * n - sign * Pe / 2) * node
+            ) / (g + 2 * n + sign * Pe / 2)
+    
  

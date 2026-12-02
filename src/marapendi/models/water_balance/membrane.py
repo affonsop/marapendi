@@ -118,7 +118,7 @@ class MembraneWaterBalanceModel:
             )
     
 
-    def update_water_contents(self, state):
+    def update_water_contents(self, state, dynamic=False):
         """Set membrane and CL water contents. Writes to state."""
         state.membrane.water_content = np.mean(self.water_content_profile, axis=0)
         state.membrane.water_content_profile = self.water_content_profile.copy()
